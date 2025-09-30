@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>手账本</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./icons/icon-192.png">
+  <meta name="description" content="简洁的本地手账本/备忘录应用，支持搜索、导入导出、离线使用。">
+</head>
+<body>
+  <header class="app-header">
+    <h1>手账本</h1>
+    <div class="header-actions">
+      <button id="toggle-immersive" title="沉浸模式">全屏</button>
+      <button id="toggle-theme" title="切换主题">🌓</button>
+      <button id="export-btn" title="导出数据">导出</button>
+      <label class="import-label" title="导入数据">
+        导入
+        <input id="import-input" type="file" accept="application/json" hidden>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel notebook">
+      <h2>手账本画布</h2>
+      <div class="nb-layout">
+        <aside class="nb-sidebar">
+          <div class="nb-nav">
+            <button id="nb-add-page">新增页面</button>
+            <button id="nb-prev">上一页</button>
+            <span id="nb-page-indicator">第 1 / 1 页</span>
+            <button id="nb-next">下一页</button>
+          </div>
+          <hr>
+          <div class="nb-insert">
+            <button id="nb-add-text">添加文字</button>
+            <button id="nb-open-stickers">贴纸库</button>
+            <button id="nb-add-sticker" title="快速贴纸（输入表情）">+贴纸</button>
+            <button id="nb-add-image">添加图片</button>
+            <input id="nb-image-input" type="file" accept="image/*" hidden>
+          </div>
+          <hr>
+          <div class="nb-bg">
+            <label>背景</label>
+            <select id="nb-bg-select">
+              <option value="lined">横线</option>
+              <option value="grid">方格</option>
+              <option value="dots">点阵</option>
+              <option value="blank">纯色</option>
+              <option value="image">自定义图片</option>
+            </select>
+            <input id="nb-bg-image" type="file" accept="image/*" hidden>
+            <button id="nb-bg-image-btn" title="上传背景图">上传背景</button>
+          </div>
+          <hr>
+          <div class="nb-brush">
+            <button id="nb-brush-toggle">画笔</button>
+            <input id="nb-brush-color" type="color" value="#ff6a00" title="画笔颜色">
+            <input id="nb-brush-size" type="range" min="2" max="20" value="6" title="画笔粗细">
+            <button id="nb-eraser-toggle" title="橡皮擦模式">橡皮擦</button>
+            <input id="nb-eraser-size" type="range" min="4" max="40" value="14" title="橡皮擦大小">
+            <button id="nb-brush-clear" title="清除此页涂鸦">清除涂鸦</button>
+          </div>
+          <hr>
+          <div class="nb-decor">
+            <button id="nb-add-tape">胶带</button>
+            <button id="nb-add-calendar">月历</button>
+          </div>
+        </aside>
+        <div class="nb-book">
+          <div id="nb-left" class="nb-page">
+            <canvas class="nb-draw" width="0" height="0"></canvas>
+          </div>
+          <div id="nb-right" class="nb-page">
+            <canvas class="nb-draw" width="0" height="0"></canvas>
+          </div>
+        </div>
+      </div>
+      <div id="nb-item-toolbar" class="nb-item-toolbar" hidden>
+        <button data-action="delete">删除</button>
+        <label>大小
+          <input type="range" min="40" max="400" step="2" data-action="scale">
+        </label>
+        <label>旋转
+          <input type="range" min="-180" max="180" step="1" data-action="rotate">
+        </label>
+        <label class="text-only">颜色
+          <input type="color" value="#333333" data-action="color">
+        </label>
+        <label class="text-only">字号
+          <input type="number" min="10" max="72" value="16" data-action="fontSize" style="width:70px;">
+        </label>
+      </div>
+      <dialog id="sticker-dialog">
+        <div class="sticker-grid" id="sticker-grid"></div>
+        <div class="dialog-actions">
+          <button id="sticker-close">关闭</button>
+        </div>
+      </dialog>
+    </section>
+    <section class="panel add-entry">
+      <h2>新增记录</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="journal">日志</button>
+        <button class="tab" data-tab="memo">备忘录</button>
+      </div>
+      <form id="journal-form" class="tab-content active" autocomplete="off">
+        <div class="field">
+          <label>日期</label>
+          <input id="journal-date" type="date" required>
+        </div>
+        <div class="field">
+          <label>标题</label>
+          <input id="journal-title" type="text" placeholder="今天的主题..." required>
+        </div>
+        <div class="field">
+          <label>内容</label>
+          <textarea id="journal-content" rows="4" placeholder="写点什么..." required></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit">添加日志</button>
+        </div>
+      </form>
+
+      <form id="memo-form" class="tab-content" autocomplete="off">
+        <div class="field">
+          <label>标题</label>
+          <input id="memo-title" type="text" placeholder="待办/提醒主题..." required>
+        </div>
+        <div class="field">
+          <label>内容</label>
+          <textarea id="memo-content" rows="3" placeholder="补充细节..." required></textarea>
+        </div>
+        <div class="field inline">
+          <label class="checkbox">
+            <input id="memo-pinned" type="checkbox">
+            置顶
+          </label>
+          <label class="checkbox">
+            <input id="memo-done" type="checkbox">
+            已完成
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit">添加备忘</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel search-filter">
+      <h2>搜索与过滤</h2>
+      <div class="grid">
+        <input id="search-input" type="search" placeholder="按标题/内容搜索...">
+        <select id="type-filter">
+          <option value="all">全部</option>
+          <option value="journal">仅日志</option>
+          <option value="memo">仅备忘</option>
+        </select>
+        <select id="sort-select">
+          <option value="newest">最新优先</option>
+          <option value="oldest">最旧优先</option>
+          <option value="title">标题 A→Z</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel lists">
+      <h2>所有记录</h2>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <small>数据仅存储在你的浏览器本地。支持导入/导出与离线访问。</small>
+  </footer>
+
+  <button id="exit-immersive" class="floating-exit" hidden>退出全屏 ×</button>
+
+  <template id="item-template">
+    <article class="item" data-id="">
+      <div class="item-main">
+        <div class="item-meta">
+          <span class="badge type">日志</span>
+          <time class="date"></time>
+        </div>
+        <h3 class="title"></h3>
+        <p class="content"></p>
+      </div>
+      <div class="item-actions">
+        <button class="btn-edit">编辑</button>
+        <button class="btn-toggle">完成</button>
+        <button class="btn-pin">置顶</button>
+        <button class="btn-delete danger">删除</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>
+
+
